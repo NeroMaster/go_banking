@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Банк — тестовая панель</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f1ea;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --card: #fffdf8;
+      --line: #e4dccf;
+      --accent: #0f6e56;
+      --accent-ink: #fff;
+      --danger: #8f2d2d;
+      --ok: #0f6e56;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 16px/1.45 "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header, main { width: min(1100px, calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 28px 0 8px; }
+    h1 { margin: 0 0 6px; font-size: 28px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    p.lead { margin: 0; color: var(--muted); }
+    .status { margin-top: 10px; font-size: 14px; }
+    .status.ok { color: var(--ok); }
+    .status.bad { color: var(--danger); }
+    main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 0 40px; }
+    section, .log {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .span2 { grid-column: 1 / -1; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+    input, select, button { font: inherit; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .row { display: flex; gap: 8px; align-items: end; }
+    .row > * { flex: 1; }
+    button {
+      margin-top: 12px;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 12px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      cursor: pointer;
+    }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .accounts { display: grid; gap: 8px; margin-top: 12px; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .card strong { display: block; }
+    .card small { color: var(--muted); word-break: break-all; }
+    .out {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f7f3eb;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+    }
+    .out.err { background: #fdecec; color: var(--danger); }
+    ol { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+    @media (max-width: 800px) {
+      main { grid-template-columns: 1fr; }
+      .span2 { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Тестовая панель банка</h1>
+    <p class="lead">Страница ходит в этот же сервер. Счета этой вкладки запоминаются в браузере.</p>
+    <div id="health" class="status">Проверяю сервер…</div>
+  </header>
+  <main>
+    <section>
+      <h2>1. Счет</h2>
+      <label for="holder">Владелец</label>
+      <input id="holder" value="John Doe">
+      <div class="row">
+        <div>
+          <label for="currency">Валюта</label>
+          <select id="currency">
+            <option>USD</option>
+            <option>EUR</option>
+            <option>GBP</option>
+            <option>RUB</option>
+          </select>
+        </div>
+        <div>
+          <label for="email">Email, можно пустым</label>
+          <input id="email" placeholder="john@example.com">
+        </div>
+      </div>
+      <button id="create" type="button">Создать счет</button>
+      <div id="accounts" class="accounts"></div>
+    </section>
+
+    <section>
+      <h2>2. Пополнение и баланс</h2>
+      <label for="depositAccount">Счет</label>
+      <select id="depositAccount"></select>
+      <label for="depositAmount">Сумма</label>
+      <input id="depositAmount" type="number" min="0.01" step="0.01" value="500">
+      <div class="row">
+        <button id="deposit" type="button">Пополнить</button>
+        <button id="balance" class="ghost" type="button">Узнать баланс</button>
+      </div>
+      <div id="moneyOut" class="out">Здесь появится баланс.</div>
+    </section>
+
+    <section>
+      <h2>3. Перевод</h2>
+      <label for="fromAccount">Откуда</label>
+      <select id="fromAccount"></select>
+      <label for="toAccount">Куда</label>
+      <select id="toAccount"></select>
+      <label for="transferAmount">Сумма в валюте отправителя</label>
+      <input id="transferAmount" type="number" min="0.01" step="0.01" value="100">
+      <button id="transfer" type="button">Перевести</button>
+      <div id="transferOut" class="out">Здесь появится id перевода и статус.</div>
+    </section>
+
+    <section>
+      <h2>4. История</h2>
+      <label for="historyAccount">Счет</label>
+      <select id="historyAccount"></select>
+      <button id="history" type="button">Показать историю</button>
+      <div id="historyOut" class="out">Список переводов.</div>
+    </section>
+
+    <section class="span2 log">
+      <h2>Что нажимать</h2>
+      <ol>
+        <li>Создайте John Doe в USD и Jane Roe в EUR.</li>
+        <li>Пополните John на 500.</li>
+        <li>Переведите 100 с John на Jane. В истории у Jane будет 92 EUR.</li>
+        <li>Переведите 10000. Придет ошибка, баланс John не изменится.</li>
+      </ol>
+      <div id="log" class="out"></div>
+    </section>
+  </main>
+  <script>
+    const accounts = JSON.parse(localStorage.getItem("bank-demo-accounts") || "[]");
+    const $ = (id) => document.getElementById(id);
+
+    function save() {
+      localStorage.setItem("bank-demo-accounts", JSON.stringify(accounts));
+      render();
+    }
+
+    function render() {
+      const box = $("accounts");
+      box.innerHTML = "";
+      for (const acc of accounts) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = "<strong></strong><small></small>";
+        card.querySelector("strong").textContent = acc.accountHolder + " · " + acc.currency + (acc.balance == null ? "" : " · " + acc.balance);
+        card.querySelector("small").textContent = acc.id;
+        box.appendChild(card);
+      }
+      if (!accounts.length) box.innerHTML = "<div class='card'>Счетов в этой вкладке еще нет.</div>";
+      for (const id of ["depositAccount", "fromAccount", "toAccount", "historyAccount"]) {
+        const select = $(id);
+        const current = select.value;
+        select.innerHTML = "";
+        for (const acc of accounts) {
+          const opt = document.createElement("option");
+          opt.value = acc.id;
+          opt.textContent = acc.accountHolder + " (" + acc.currency + ")";
+          select.appendChild(opt);
+        }
+        if ([...select.options].some((o) => o.value === current)) select.value = current;
+      }
+      if ($("fromAccount").value && $("fromAccount").value === $("toAccount").value) {
+        const other = [...$("toAccount").options].find((opt) => opt.value !== $("fromAccount").value);
+        if (other) $("toAccount").value = other.value;
+      }
+    }
+
+    function remember(acc) {
+      const i = accounts.findIndex((a) => a.id === acc.id);
+      if (i >= 0) accounts[i] = { ...accounts[i], ...acc };
+      else accounts.unshift(acc);
+      save();
+    }
+
+    async function call(method, path, body) {
+      const res = await fetch(path, {
+        method,
+        headers: body ? { "Content-Type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch { data = text; }
+      const line = method + " " + path + " → " + res.status + " " + text;
+      $("log").textContent = line + "\n" + $("log").textContent;
+      if (!res.ok) {
+        const err = new Error((data && data.error) || text || res.statusText);
+        err.payload = data;
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function show(id, value, isError) {
+      const el = $(id);
+      el.classList.toggle("err", !!isError);
+      el.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+    }
+
+    $("create").onclick = async () => {
+      try {
+        const body = {
+          accountHolder: $("holder").value,
+          currency: $("currency").value
+        };
+        if ($("email").value.trim()) body.email = $("email").value.trim();
+        const acc = await call("POST", "/accounts", body);
+        remember(acc);
+      } catch (err) {
+        show("moneyOut", err.status + " " + err.message, true);
+      }
+    };
+
+    $("deposit").onclick = async () => {
+      const id = $("depositAccount").value;
+      if (!id) return;
+      try {
+        const acc = await call("POST", "/accounts/" + id + "/deposit", { amount: Number($("depositAmount").value) });
+        remember(acc);
+        show("moneyOut", acc);
+      } catch (err) {
+        show("moneyOut", err.status + " " + err.message, true);
+      }
+    };
+
+    $("balance").onclick = async () => {
+      const id = $("depositAccount").value;
+      if (!id) return;
+      try {
+        const data = await call("GET", "/accounts/" + id + "/balance");
+        const acc = accounts.find((a) => a.id === id);
+        if (acc) remember({ ...acc, balance: data.balance });
+        show("moneyOut", data);
+      } catch (err) {
+        show("moneyOut", err.status + " " + err.message, true);
+      }
+    };
+
+    $("transfer").onclick = async () => {
+      try {
+        const data = await call("POST", "/transactions", {
+          fromAccount: $("fromAccount").value,
+          toAccount: $("toAccount").value,
+          amount: Number($("transferAmount").value)
+        });
+        show("transferOut", data);
+        $("historyAccount").value = $("fromAccount").value;
+        $("history").click();
+      } catch (err) {
+        show("transferOut", (err.payload ? JSON.stringify(err.payload, null, 2) : err.message), true);
+      }
+    };
+
+    $("history").onclick = async () => {
+      const id = $("historyAccount").value;
+      if (!id) return;
+      try {
+        show("historyOut", await call("GET", "/transactions/" + id));
+      } catch (err) {
+        show("historyOut", err.status + " " + err.message, true);
+      }
+    };
+
+    async function dropMissingAccounts() {
+      const keep = [];
+      for (const acc of [...accounts]) {
+        try {
+          const data = await call("GET", "/accounts/" + acc.id + "/balance");
+          keep.push({ ...acc, balance: data.balance });
+        } catch (err) {
+          if (err.status !== 404) keep.push(acc);
+        }
+      }
+      accounts.length = 0;
+      accounts.push(...keep);
+      save();
+    }
+
+    fetch("/health").then(async (res) => {
+      $("health").textContent = res.ok ? "Сервер отвечает." : "Сервер ответил " + res.status;
+      $("health").className = "status " + (res.ok ? "ok" : "bad");
+      if (res.ok) await dropMissingAccounts();
+    }).catch(() => {
+      $("health").textContent = "Сервер не отвечает.";
+      $("health").className = "status bad";
+    });
+    render();
+  </script>
+</body>
+</html>
